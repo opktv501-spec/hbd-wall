@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - HBD Wall</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <style>
+        body { background-color: #020617; color: white; font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .status-on { color: #22c55e; }
+        .status-off { color: #ef4444; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-10 gap-6">
+            <div>
+                <h1 class="text-4xl font-black text-yellow-400">ADMIN CONTROL</h1>
+                <p class="text-gray-400">จัดการคำอวยพรจาก Firebase (Real-time)</p>
+            </div>
+            
+            <div class="flex gap-4">
+                <div class="glass p-4 rounded-2xl text-center min-w-[150px]">
+                    <p class="text-xs uppercase text-gray-400 mb-1">คำอวยพรทั้งหมด</p>
+                    <p id="total-count" class="text-3xl font-bold">0</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 mb-8">
+            <button onclick="clearAllData()" class="bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white border border-red-500/50 px-6 py-3 rounded-xl font-bold transition-all">
+                ล้างข้อมูลทั้งหมดใน Database 🗑️
+            </button>
+        </div>
+
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            รายการคำอวยพร <span id="pending-count" class="bg-yellow-500 text-black text-xs px-2 py-1 rounded-full">0</span>
+        </h3>
+        
+        <div id="admin-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+    </div>
+
+    <script>
+        // ใช้ Config เดียวกับหน้า index.html
+        const firebaseConfig = {
+            apiKey: "AIzaSyB0BurDeGbp6LXH9qQHz_jtFhJwwAEZ0Mc",
+            authDomain: "hbd1-92c7b.firebaseapp.com",
+            databaseURL: "https://hbd1-92c7b-default-rtdb.firebaseio.com",
+            projectId: "hbd1-92c7b",
+            storageBucket: "hbd1-92c7b.firebasestorage.app",
+            messagingSenderId: "927595471944",
+            appId: "1:927595471944:web:a03d6e6594792e1624a47d"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // โหลดและแสดงผลข้อมูลแบบ Real-time
+        function listenToWishes() {
+            database.ref('wishes').on('value', (snapshot) => {
+                const listDiv = document.getElementById('admin-list');
+                const pendingBadge = document.getElementById('pending-count');
+                const totalBadge = document.getElementById('total-count');
+                
+                listDiv.innerHTML = "";
+                let pending = 0;
+                let total = 0;
+
+                snapshot.forEach((childSnapshot) => {
+                    total++;
+                    const item = childSnapshot.val();
+                    const key = childSnapshot.key;
+                    if (!item.approved) pending++;
+
+                    const card = document.createElement('div');
+                    card.className = `glass p-4 rounded-2xl flex flex-col gap-3 ${item.approved ? 'opacity-50' : 'border-yellow-500/50 border-2'}`;
+                    
+                    card.innerHTML = `
+                        ${item.image ? `<img src="${item.image}" class="w-full h-40 object-cover rounded-lg">` : '<div class="w-full h-40 bg-white/5 rounded-lg flex items-center justify-center text-gray-600">ไม่มีรูป</div>'}
+                        <div>
+                            <p class="font-bold text-yellow-400 text-lg">${item.name}</p>
+                            <p class="text-gray-300 text-sm italic">"${item.message || 'ไม่มีข้อความ'}"</p>
+                        </div>
+                        <div class="flex gap-2 mt-auto">
+                            ${!item.approved ? 
+                                `<button onclick="approveItem('${key}')" class="flex-1 bg-green-600 py-2 rounded-lg font-bold hover:bg-green-500">อนุมัติ ✅</button>` : 
+                                `<button onclick="unapproveItem('${key}')" class="flex-1 bg-gray-600 py-2 rounded-lg text-sm">ยกเลิกอนุมัติ ↩️</button>`
+                            }
+                            <button onclick="deleteItem('${key}')" class="bg-red-500/20 hover:bg-red-500 p-2 rounded-lg transition-all text-red-500 hover:text-white"> ลบ </button>
+                        </div>
+                    `;
+                    listDiv.appendChild(card);
+                });
+
+                pendingBadge.innerText = pending;
+                totalBadge.innerText = total;
+
+                if (total === 0) {
+                    listDiv.innerHTML = "<p class='col-span-full text-center py-20 text-gray-500'>ยังไม่มีใครส่งอะไรมาเลย...</p>";
+                }
+            });
+        }
+
+        // ฟังก์ชันอนุมัติ
+        function approveItem(key) {
+            database.ref('wishes/' + key).update({ approved: true });
+        }
+
+        // ฟังก์ชันยกเลิกอนุมัติ
+        function unapproveItem(key) {
+            database.ref('wishes/' + key).update({ approved: false });
+        }
+
+        // ฟังก์ชันลบ
+        function deleteItem(key) {
+            if (confirm("จะลบอันนี้จริงๆ หรอ?")) {
+                database.ref('wishes/' + key).remove();
+            }
+        }
+
+        // ล้างข้อมูลทั้งหมด
+        function clearAllData() {
+            if (confirm("ระวัง! ข้อมูลทั้งหมดใน Firebase จะหายถาวร ล้างเลยไหม?")) {
+                database.ref('wishes').remove();
+            }
+        }
+
+        window.onload = listenToWishes;
+    </script>
+</body>
+</html>

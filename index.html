@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HBD Wall - Birthday Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <style>
+        body { background-color: #020617; min-height: 100vh; overflow-x: hidden; margin: 0; }
+        .bg-memory-card {
+            position: absolute; z-index: 1; padding: 4px; border-radius: 20px;
+            background: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8, #ff0000);
+            background-size: 400%; animation: floating 15s infinite linear, rgb-border 10s linear infinite;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); pointer-events: none;
+        }
+        .card-inner { background: #ffffff; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; align-items: center; }
+        @keyframes rgb-border { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes floating { 0% { transform: translate(0, 0) rotate(0deg); } 33% { transform: translate(40px, 20px) rotate(4deg); } 66% { transform: translate(-20px, 40px) rotate(-4deg); } 100% { transform: translate(0, 0) rotate(0deg); } }
+        .main-form { position: relative; z-index: 100; width: 95%; max-width: 400px; }
+        #countdown-timer { font-family: 'monospace'; text-shadow: 0 0 20px rgba(234, 179, 8, 0.8); }
+        input, button { font-size: 16px !important; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-start min-h-screen p-4 pt-10">
+
+    <div id="background-display" class="fixed inset-0 pointer-events-none"></div>
+
+    <div class="z-[101] mb-8 text-center">
+        <h2 class="text-white text-xs uppercase tracking-widest mb-1 opacity-70">Countdown to Midnight</h2>
+        <div id="countdown-timer" class="text-5xl md:text-7xl font-black text-yellow-400">00:00:00</div>
+    </div>
+
+    <div class="main-form bg-[#0f172a]/90 backdrop-blur-2xl p-6 rounded-[2.5rem] border border-white/10 shadow-2xl">
+        <h1 class="text-2xl font-bold text-center mb-1 text-yellow-400">HBD TO ME! 🎂</h1>
+        <p class="text-center text-gray-400 mb-6 text-xs">ส่งรูปหรือข้อความมาอวยพรกันได้ที่นี่</p>
+        
+        <div class="space-y-4">
+            <input type="text" id="user-name" placeholder="ชื่อของคุณ" class="w-full p-4 bg-white/5 rounded-2xl border border-white/10 outline-none text-white focus:ring-2 ring-yellow-500 transition-all">
+            <input type="text" id="user-msg" placeholder="ข้อความอวยพร..." class="w-full p-4 bg-white/5 rounded-2xl border border-white/10 outline-none text-white focus:ring-2 ring-yellow-500 transition-all">
+            <div class="flex flex-col items-center justify-center border-2 border-dashed border-white/20 rounded-2xl p-4 bg-white/5">
+                <input type="file" id="user-img" accept="image/*" class="text-xs text-gray-400 w-full file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-yellow-500 file:text-black file:font-bold">
+            </div>
+            <button onclick="submitWish()" id="submit-btn" class="w-full bg-yellow-500 text-black font-black py-5 rounded-2xl text-lg hover:scale-[1.02] active:scale-95 transition-all shadow-lg shadow-yellow-500/20">
+                ส่งความสุข ! 🚀
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ใส่ Config ของคุณที่ได้จากหน้า Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyB0BurDeGbp6LXH9qQHz_jtFhJwwAEZ0Mc",
+            authDomain: "hbd1-92c7b.firebaseapp.com",
+            databaseURL: "https://hbd1-92c7b-default-rtdb.firebaseio.com",
+            projectId: "hbd1-92c7b",
+            storageBucket: "hbd1-92c7b.firebasestorage.app",
+            messagingSenderId: "927595471944",
+            appId: "1:927595471944:web:a03d6e6594792e1624a47d"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // ระบบนับถอยหลัง
+        function updateCountdown() {
+            const now = new Date();
+            const tomorrow = new Date();
+            tomorrow.setDate(now.getDate() + 1);
+            tomorrow.setHours(0, 0, 0, 0);
+            const diff = tomorrow - now;
+            if (diff <= 0) {
+                document.getElementById('countdown-timer').innerText = "IT'S PARTY TIME!";
+                confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+                return;
+            }
+            const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const m = Math.floor((diff / (1000 * 60)) % 60);
+            const s = Math.floor((diff / 1000) % 60);
+            document.getElementById('countdown-timer').innerText = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // โหลดข้อมูลจาก Firebase Realtime Database
+        function loadMemories() {
+            database.ref('wishes').on('value', (snapshot) => {
+                const bgDisplay = document.getElementById('background-display');
+                bgDisplay.innerHTML = ""; 
+                snapshot.forEach((childSnapshot) => {
+                    const item = childSnapshot.val();
+                    if (item.approved) {
+                        const card = document.createElement('div');
+                        card.className = "bg-memory-card";
+                        card.style.left = Math.random() * 65 + 5 + "%";
+                        card.style.top = Math.random() * 65 + 10 + "%";
+                        card.innerHTML = `
+                            <div class="card-inner">
+                                ${item.image ? `<img src="${item.image}" class="w-[160px] h-auto rounded-lg mb-2 shadow-sm">` : ''}
+                                ${item.message ? `<p class="text-black text-[12px] text-center font-bold w-[160px] break-words line-clamp-3">${item.message}</p>` : ''}
+                                <p class="text-[9px] text-blue-600 text-center mt-1 font-black">From: ${item.name}</p>
+                            </div>`;
+                        bgDisplay.appendChild(card);
+                    }
+                });
+            });
+        }
+        window.onload = loadMemories;
+
+        // ฟังก์ชันส่งข้อมูลไปยัง Firebase
+        function submitWish() {
+            const btn = document.getElementById('submit-btn');
+            const name = document.getElementById('user-name').value.trim() || "เพื่อน";
+            const msg = document.getElementById('user-msg').value.trim();
+            const imgInput = document.getElementById('user-img');
+            
+            if(!msg && !imgInput.files[0]) {
+                alert("เขียนข้อความหรือเลือกรูปก่อนส่ง");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "กำลังส่ง...";
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const newItem = {
+                    name: name,
+                    message: msg,
+                    image: e.target.result || null,
+                    approved: false, // รอแอดมินอนุมัติ
+                    timestamp: Date.now()
+                };
+                
+                database.ref('wishes').push(newItem)
+                    .then(() => {
+                        alert("ส่งสำเร็จ! 🎉");
+                        location.reload();
+                    })
+                    .catch((error) => {
+                        alert("เกิดข้อผิดพลาด: " + error.message);
+                        btn.disabled = false;
+                        btn.innerText = "ส่งความสุข ! 🚀";
+                    });
+            };
+            
+            if (imgInput.files[0]) reader.readAsDataURL(imgInput.files[0]);
+            else reader.onload({ target: { result: null } });
+        }
+    </script>
+</body>
+</html>
